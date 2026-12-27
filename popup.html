@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>插件复活按钮</title>
+<style>
+  :root {
+    --bg: #ffffff; --card: #f6f8fa; --card-hover: #eef4f1; --border: #e3e8e5;
+    --text: #1c2420; --muted: #6b7670; --accent: #16a34a; --accent-dark: #15803d;
+    --ok: #15803d; --err: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161a18; --card: #1f2522; --card-hover: #26302b; --border: #2e3833;
+      --text: #e8edea; --muted: #98a39c; --accent: #22c55e; --accent-dark: #16a34a;
+      --ok: #4ade80; --err: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    width: 340px; margin: 0; background: var(--bg); color: var(--text);
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 16px 18px 14px;
+    background: linear-gradient(135deg, #16a34a, #0d9488); color: #fff;
+  }
+  header .badge {
+    width: 40px; height: 40px; flex: none; display: grid; place-items: center;
+    background: rgba(255,255,255,.18); border-radius: 12px;
+  }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .02em; }
+  header p { font-size: 12px; margin: 2px 0 0; opacity: .88; line-height: 1.45; }
+  main { padding: 14px 16px 16px; }
+  .tools { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .tools .count { flex: 1; font-size: 12px; color: var(--muted); }
+  .tools button {
+    font-size: 12px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+  }
+  .tools button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  #list { display: flex; flex-direction: column; gap: 6px; max-height: 292px; overflow-y: auto; padding-right: 2px; }
+  #list::-webkit-scrollbar { width: 6px; }
+  #list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    transition: background .12s, border-color .12s;
+  }
+  .row:hover { background: var(--card-hover); }
+  .row:has(input:checked) { border-color: var(--accent); background: var(--card-hover); }
+  .row input { width: 16px; height: 16px; flex: none; accent-color: var(--accent); cursor: pointer; }
+  .name { flex: 1; font-size: 13px; font-weight: 550; word-break: break-all; line-height: 1.35; }
+  .ver {
+    font-size: 11px; color: var(--muted); background: var(--bg);
+    border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; flex: none;
+  }
+  button.action {
+    width: 100%; padding: 11px; border-radius: 12px; font-size: 14px; cursor: pointer;
+    transition: filter .12s, background .12s;
+  }
+  button.action:disabled { opacity: .5; cursor: default; }
+  #restart {
+    margin-top: 14px; border: none; color: #fff; font-weight: 650;
+    background: linear-gradient(135deg, var(--accent), #0d9488);
+    box-shadow: 0 4px 14px rgba(22,163,74,.32);
+  }
+  #restart:hover:not(:disabled) { filter: brightness(1.07); }
+  #all {
+    margin-top: 8px; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  #all:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  #log { font-size: 12px; margin-top: 12px; line-height: 1.65; max-height: 132px; overflow-y: auto; }
+  #log:empty { display: none; }
+  .ok { color: var(--ok); } .err { color: var(--err); }
+  .tip { font-size: 11px; color: var(--muted); margin-top: 12px; line-height: 1.55; }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+      <path d="M12 3v8"/>
+      <path d="M6.3 6.5a8 8 0 1 0 11.4 0"/>
+    </svg>
+  </div>
+  <div>
+    <h1>插件复活按钮</h1>
+    <p>重启 service worker 无效 / 假死的插件</p>
+  </div>
+</header>
+<main>
+  <div class="tools">
+    <span class="count" id="count">正在读取…</span>
+    <button id="checkAll">全选</button>
+    <button id="checkNone">全不选</button>
+  </div>
+  <div id="list">正在读取扩展…</div>
+  <button class="action" id="restart" disabled>重启勾选的插件</button>
+  <button class="action" id="all" disabled>重启全部启用中的</button>
+  <div id="log"></div>
+  <div class="tip">Chrome 查不到谁的 service worker 无效，所以列出全部启用中的插件勾选重启，默认勾了油猴和 Muse。重启期间别关弹窗；重启 Muse 或代理类插件会断几秒；重启后刷新网页，脚本才会重新注入。</div>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
