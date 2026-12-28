@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "插件复活按钮",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "列出所有启用中的扩展，一键在后台安全重启选中的或全部扩展，解决 service worker 无效/假死。",
   "icons": {
     "128": "icon128.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_icon": "icon128.png",

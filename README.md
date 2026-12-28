@@ -19,7 +19,7 @@ Chrome 没有提供查询其他扩展 service worker 是否失效的接口，所
 - Lists all enabled extensions with versions / 列出全部启用中的扩展及版本号
 - Tampermonkey and Muse are pre-checked and pinned to the top (plus a one-click "常用" preset) / 默认勾选油猴和 Muse 并置顶（支持一键切回「常用」）
 - Remembers your custom selection locally / 本地记住你勾选的扩展组合
-- Runs the disable/re-enable queue in `background.js` so closing the popup mid-restart won't leave an extension disabled, with startup recovery if Chrome exits unexpectedly / 重启队列在 `background.js` 后台执行，中途关掉弹窗也不会卡在停用状态，异常退出后下次启动自动恢复
+- Runs the disable/re-enable queue in `background.js` (with automatic local fallback in `popup.js` if Chrome fails to wake the service worker), plus startup recovery if Chrome exits unexpectedly / 重启队列优先在 `background.js` 后台执行（若 Chrome 未唤醒后台 service worker，会自动降级到弹窗本地执行），异常中断后也会自动恢复停用的插件
 - Restart selected extensions, or all enabled ones / 重启勾选的，或一键重启全部
 - Verifies each restart actually re-enabled the extension and reports failures honestly / 逐个验证是否真的打开，失败会明确报错
 - No network access, no data collection; only uses `management` and `storage` permissions / 无联网、不收集数据，仅申请 `management` 和 `storage` 权限
@@ -35,9 +35,9 @@ This extension is not on the Chrome Web Store (the `management` permission makes
 3. Click **Load unpacked** and select the unzipped folder. / 点「加载已解压的扩展程序」，选解压出的文件夹。
 4. Pin it to the toolbar. / 把它固定到工具栏。
 
-Chrome will warn that it can "manage your apps, extensions, and themes" — that is the standard wording for the `management` permission, which is exactly what lets it toggle other extensions (`storage` is only used locally to save your selection and restart progress). The entire logic lives in `popup.js` and `background.js`; read them before trusting it.
+Chrome will warn that it can "manage your apps, extensions, and themes" — that is the standard wording for the `management` permission, which is exactly what lets it toggle other extensions (`storage` is only used locally to save your selection and restart progress). The entire logic lives in `popup.js`, `background.js`, and `reviver-core.js`; read them before trusting it.
 
-安装时 Chrome 会提示它能「管理您的应用、扩展程序和主题背景」，这是 `management` 权限的固定话术，它就是靠这个权限开关其他插件（`storage` 仅用于在本地保存勾选记录和重启进度）。全部逻辑都在 `popup.js` 和 `background.js` 两个文件里，不放心可以先看代码。
+安装时 Chrome 会提示它能「管理您的应用、扩展程序和主题背景」，这是 `management` 权限的固定话术，它就是靠这个权限开关其他插件（`storage` 仅用于在本地保存勾选记录和重启进度）。全部逻辑都在 `popup.js`、`background.js` 和 `reviver-core.js` 三个文件里，不放心可以先看代码。
 
 ## Usage / 使用
 

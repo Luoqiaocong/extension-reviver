@@ -1,7 +1,8 @@
+import { JOB_KEY, recoverPendingRestore, runRestartJob } from "./reviver-core.js";
+
 const PRECHECK = /tampermonkey|油猴|muse/i;
 const TAMPERMONKEY_ID = "dhdgffkkebhmkfjojejmpbldmpobfkfo";
 const SAVED_IDS_KEY = "savedCheckedIds";
-const JOB_KEY = "job";
 
 const listEl = document.getElementById("list");
 const statusEl = document.getElementById("status");
@@ -59,7 +60,8 @@ function renderJob(job) {
   head.className = "status-head";
   if (job.running) {
     const label = job.currentName ? `：${job.currentName}` : "";
-    head.textContent = `后台重启中 (${job.done}/${job.total})${label} — 可随时关闭弹窗`;
+    const hint = job.mode === "popup" ? "完成前请勿关闭弹窗" : "可随时关闭弹窗";
+    head.textContent = `重启中 (${job.done}/${job.total})${label} — ${hint}`;
   } else {
     const okCount = job.results.filter((r) => r.ok).length;
     head.textContent = `完成：${okCount}/${job.results.length} 个已重启`;
@@ -162,7 +164,7 @@ async function startRestart(ids) {
   }
 
   setBusy(true);
-  restartBtn.textContent = "正在后台重启…";
+  restartBtn.textContent = "正在重启…";
   try {
     const res = await chrome.runtime.sendMessage({ type: "START_RESTART", ids });
     if (res && !res.ok) {
@@ -171,9 +173,17 @@ async function startRestart(ids) {
       updateCount();
     }
   } catch (err) {
-    showErrorMessage(`启动失败：${err?.message || err}`);
-    setBusy(false);
-    updateCount();
+    // Background service worker failed to wake/connect; check if it started anyway, else run locally.
+    const { [JOB_KEY]: currentJob } = await chrome.storage.session.get(JOB_KEY);
+    if (currentJob?.running) return;
+
+    try {
+      await runRestartJob(ids, { mode: "popup" });
+    } catch (fallbackErr) {
+      showErrorMessage(`启动失败：${fallbackErr?.message || err?.message || err}`);
+      setBusy(false);
+      updateCount();
+    }
   }
 }
 
@@ -227,6 +237,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 async function init() {
   try {
+    await recoverPendingRestore();
     const { [JOB_KEY]: job } = await chrome.storage.session.get(JOB_KEY);
     busy = Boolean(job?.running);
     await refreshList();
